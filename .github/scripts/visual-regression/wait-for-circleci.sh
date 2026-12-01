@@ -4,15 +4,18 @@
 # CircleCI (GitHub App) reports the whole workflow as one check run named
 # "commit". Deploy is its last job, so success means the commit is deployed.
 # Only status and conclusion decide the result; the title is only printed.
+# Stops when a newer commit is pushed to the branch: this commit's deploy
+# may never be approved, and the newer push's run compares instead.
 #
-# Usage: wait-for-circleci.sh <owner/repo> <sha> [timeout-seconds]
+# Usage: wait-for-circleci.sh <owner/repo> <sha> <ref> [timeout-seconds]
 # Requires: gh (authenticated via GH_TOKEN).
 set -euo pipefail
 
-USAGE="Usage: wait-for-circleci.sh <owner/repo> <sha> [timeout-seconds]"
+USAGE="Usage: wait-for-circleci.sh <owner/repo> <sha> <ref> [timeout-seconds]"
 REPO="${1:?$USAGE}"
 SHA="${2:?$USAGE}"
-TIMEOUT="${3:-3600}"
+REF="${3:?$USAGE}"
+TIMEOUT="${4:-3600}"
 
 DEADLINE=$((SECONDS + TIMEOUT))
 while :; do
@@ -30,6 +33,12 @@ while :; do
     fi
     echo "CircleCI finished."
     exit 0
+  fi
+
+  HEAD=$(gh api "repos/$REPO/git/ref/${REF#refs/}" --jq .object.sha)
+  if [ "$HEAD" != "$SHA" ]; then
+    echo "::error::$REF has a newer commit ($HEAD), so this one is not compared. Re-run the newer commit's run instead."
+    exit 1
   fi
 
   if [ "$SECONDS" -ge "$DEADLINE" ]; then

@@ -92,7 +92,7 @@ The visual regression workflow runs once per push, after CircleCI has deployed i
    - ⚠️ none (first run, expired, or manual mode `baseline`): the screenshots become the baseline, nothing is compared.
    - ✅ found and nothing changed: the new screenshots replace it as the baseline.
    - ❌ found and pages changed: the baseline is kept, see the report ([Reports in CI](#reports-in-ci)). Every following run fails against the same baseline until the change is reverted or accepted.
-   - ⚠️ pages changed, but a newer push exists, so the result is not reliable; the newer push's run compares instead.
+   - ⚠️ a newer push exists (before the deploy finished, or pages changed): not compared reliably; the newer push's run compares instead.
 3. The last step sets the commit status `visual-regression` (⚠️ is pending/yellow) and links the report.
 
 To accept an intended change, run the workflow manually (**Run workflow**, mode `baseline`). Mode `compare` runs comparisons without waiting for a deploy.
@@ -158,7 +158,7 @@ env:
 
 - The Silta URL is the branch name lowercased with `/` and other special characters replaced by `-`. The exact URL is in the CircleCI `deploy` job output.
 - Use a separate `BASELINE_NAME` per environment, so screenshots of different environments are never compared with each other.
-- Feature deploys wait for the manual `approve-deployment` in CircleCI. The workflow waits up to 60 minutes.
+- Feature deploys wait for the manual `approve-deployment` in CircleCI. The workflow waits up to 60 minutes, or until a newer commit is pushed to the branch.
 - Visual runs of a branch never overlap: a new push waits until the previous one has finished.
 
 CI needs the `SILTA_BASICAUTH_USER` and `SILTA_BASICAUTH_PASS` repository secrets in GitHub (Settings → Secrets and variables → Actions).
@@ -194,7 +194,7 @@ In [`playwright.config.ts`](../playwright.config.ts):
 - **CI ❌ keeps failing after the change was intended:** accept it with a manual run of the visual regression workflow in mode `baseline`.
 - **CI warning "baseline was recorded with Playwright X":** Playwright was upgraded. If the pages look right, accept the new rendering with mode `baseline`.
 - **CI fails with "secrets are not set" or HTTP 401/403:** the Silta basic auth credentials are missing or wrong. Add or fix the `SILTA_BASICAUTH_USER` and `SILTA_BASICAUTH_PASS` repository secrets (Settings → Secrets and variables → Actions), then re-run the workflow.
-- **CI ❌ "Workflow error":** usually CircleCI failed, the deploy was not approved within 60 minutes, or the basic auth secrets are missing. See the failing step in the `Visual regression` job log. Once the deploy has succeeded, use "Re-run failed jobs".
+- **CI ❌ "Workflow error":** usually CircleCI failed, the deploy was not approved within 60 minutes, or the basic auth secrets are missing. See the failing step in the `Visual regression` job log. Once the deploy has succeeded, use "Re-run failed jobs" on the run of the newest commit; an older commit's run stops with ⚠️ "Newer push exists".
 - **One-file report step fails:** it is optional (`continue-on-error`). Use the zipped `visual-regression-report` artifact and check `.github/scripts/playwright-report-html.mjs` after a Playwright upgrade (`node --test .github/scripts/`).
 
 ## Using this in another project

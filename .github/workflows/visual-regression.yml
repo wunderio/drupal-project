@@ -78,8 +78,9 @@ jobs:
       - uses: ./.github/actions/setup-visual
 
       - name: Wait for CircleCI deploy
+        id: wait
         if: github.event_name == 'push'
-        run: .github/scripts/visual-regression/wait-for-circleci.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+        run: .github/scripts/visual-regression/wait-for-circleci.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_REF"
 
       - name: Wait for environment
         run: .github/scripts/visual-regression/wait-for-url.sh "$TEST_BASE_URL/"
@@ -90,9 +91,9 @@ jobs:
         run: |
           RUN_ID=""
           if [ "$MODE" = "compare" ]; then
-            read -r _ RUN_ID <<< "$(.github/scripts/visual-regression/latest-artifact.sh "$GITHUB_REPOSITORY" "$BASELINE_NAME")"
+            RUN_ID=$(.github/scripts/visual-regression/latest-artifact.sh "$GITHUB_REPOSITORY" "$BASELINE_NAME")
           fi
-          echo "run_id=${RUN_ID:-}" >> "$GITHUB_OUTPUT"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
 
       - name: Download baseline
         if: steps.baseline.outputs.run_id != ''
@@ -131,11 +132,11 @@ jobs:
         with:
           script: test:visual
 
-      # The environment is shared: when a newer push exists, the screenshots
-      # may show that push instead of this one.
+      # The environment is shared: when a newer push exists, its run compares
+      # instead, and the screenshots here may already show that push.
       - name: Check for newer push
         id: superseded
-        if: github.event_name == 'push' && steps.compare.outcome == 'failure'
+        if: ${{ !cancelled() && github.event_name == 'push' && (steps.wait.outcome == 'failure' || steps.compare.outcome == 'failure') }}
         run: |
           HEAD=$(git ls-remote origin "$GITHUB_REF" | cut -f1)
           if [ "$HEAD" != "$GITHUB_SHA" ]; then
@@ -157,6 +158,7 @@ jobs:
           name: ${{ env.BASELINE_NAME }}
           path: playwright/screenshots/
           retention-days: 90
+          overwrite: true
 
       - name: Upload report
         if: ${{ !cancelled() }}
@@ -168,6 +170,7 @@ jobs:
             playwright/test-results/
           retention-days: 30
           if-no-files-found: ignore
+          overwrite: true
 
       # The Playwright HTML report as one file (attachments embedded), so it
       # opens in the browser like `npx playwright show-report`. Optional: the
@@ -186,6 +189,7 @@ jobs:
           path: visual-regression-report.html
           archive: false
           retention-days: 30
+          overwrite: true
 
       # Single place that maps the outcome to a commit status and a result.
       - name: Report result
@@ -199,7 +203,7 @@ jobs:
           case "$CAPTURE:$COMPARE:$SUPERSEDED" in
             success:*)      if [ "$MODE" = baseline ]; then STATE=success MESSAGE="✅ Baseline accepted"; else STATE=pending MESSAGE="⚠️ Baseline captured, not compared"; fi ;;
             *:success:*)    STATE=success MESSAGE="✅ No visual changes" ;;
-            *:failure:true) STATE=pending MESSAGE="⚠️ Newer push during comparison, not reliable" ;;
+            *:true)         STATE=pending MESSAGE="⚠️ Newer push exists, not compared reliably" ;;
             *:failure:*)    STATE=failure MESSAGE="❌ Visual changes detected" ;;
             *)              STATE=error   MESSAGE="❌ Workflow error" ;;
           esac
