@@ -430,6 +430,8 @@ It prints the report URL for this project (`https://novarnish.<project>.ddev.sit
 - Running `ddev npx playwright show-report playwright/report --host 0.0.0.0` directly also works. The explicit report directory selects the configured output, and `--host 0.0.0.0` lets DDEV's router reach the server. The `http://0.0.0.0:9323` address it prints is only valid inside the container.
 - Port 9323 is exposed through `web_extra_exposed_ports` in `.ddev/config.yaml`. If the page doesn't load after you pull this change, run `ddev restart` so DDEV applies the new port.
 
+A failed test has a trace in the report: locally every failed test, on CI the first retry. Open it from the test's page in the report.
+
 You can also open `playwright/report/index.html` directly in your browser without a server. The report itself works, but traces don't open from a `file://` URL.
 
 ##### Accessibility tests
