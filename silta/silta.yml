@@ -5,6 +5,10 @@
 
 php:
   drupalCoreVersion: "11"
+  php_ini:
+    extraConfig: |
+      [Session]
+      session.upload_progress.enabled = Off
   cron:
     drupal:
       # Disable cron jobs in feature environments by using non-existing date.
