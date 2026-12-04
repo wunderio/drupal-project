@@ -51,8 +51,8 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL: process.env.TEST_BASE_URL,
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    /* Trace: on CI the first retry; locally (no retries) every failed test. See https://playwright.dev/docs/trace-viewer */
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
 
     /* Take screenshot on test failure. See https://playwright.dev/docs/screenshots */
     screenshot: 'only-on-failure',
@@ -85,7 +85,7 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
     },
 
     {
@@ -103,7 +103,7 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
     },
 
     {
@@ -114,7 +114,15 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
+    },
+
+    {
+      name: 'platform-chromium',
+      /* Drush checks: the page stays blank, so a screenshot or trace shows nothing. */
+      use: { ...devices['Desktop Chrome'], screenshot: 'off', trace: 'off' },
+      testIgnore: /.*\.setup\.ts/,
+      grep: /@platform/,
     },
 
     {
