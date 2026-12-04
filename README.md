@@ -416,14 +416,15 @@ ddev npx playwright test
 
 Tests are split into Playwright projects named `<type>-<browser>`, shown in brackets in the test output (for example `[e2e-firefox]`):
 
-- `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y`)
+- `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y` or `@platform`)
 - `a11y-chromium` — accessibility scans (tests tagged `@a11y`), Chromium only
+- `platform-chromium` — platform health checks through drush (tests tagged `@platform`), Chromium only
 - `visual-desktop`, `visual-mobile` — visual regression screenshots (see [Visual regression tests](#visual-regression-tests))
 
 Run one project with `--project`, for example `ddev npx playwright test --project=e2e-firefox`, or all projects of one type with a wildcard: `ddev npx playwright test --project="e2e-*"`.
 In GitHub Actions ("Playwright Tests" workflow):
 
-- `e2e-*`, `a11y-*` and `visual-*` run as separate jobs ("e2e", "accessibility", "visual regression"), each with its own status check and report artifact.
+- `e2e-*`, `a11y-*`, `platform-*` and `visual-*` run as separate jobs ("e2e", "accessibility", "platform", "visual regression"), each with its own status check and report artifact.
 - Each job stops after 10 minutes (`timeout-minutes`); raise it if the test suite grows.
 - To keep failing code off `main` (and out of its automatic deploy), a repository admin can make these checks required for `main` in the branch protection settings.
   A required "visual regression" check also blocks intended visual changes, because they can only be accepted on `main` after merge.
@@ -461,6 +462,15 @@ ddev npm run test:a11y
 
 The script runs all `a11y-*` projects. Pass extra Playwright options after `--`, for example `ddev npm run test:a11y -- --grep "login"`.
 
+##### Platform health tests
+
+`tests/platform.spec.ts` checks the site through drush (`tests/helpers/drush.ts`): no pending database updates or post-updates, no pending entity or field definition changes, and active config matching `config/sync`.
+GitHub Actions installs a fresh site, so there they pass. Locally they fail after `git pull`, `composer update` or `ddev syncdb --no-deploy` until you run `ddev drush deploy`; the failure lists what is pending. Run only these tests with:
+
+```bash
+ddev npm run test:platform
+```
+
 ##### Visual regression tests
 
 > [!TIP]
@@ -480,6 +490,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 - `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`
 - `tests/example.spec.ts` — Example end-to-end test demonstrating basic page creation
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
+- `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
 - `tests/visual-regression.spec.ts` — Visual regression screenshots, see `tests/docs/visual-regression.md`
 
 </details>

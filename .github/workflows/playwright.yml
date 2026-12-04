@@ -40,6 +40,8 @@ jobs:
             project: e2e-*
           - name: accessibility
             project: a11y-*
+          - name: platform
+            project: platform-*
           - name: visual regression
             id: visual
             project: visual-*

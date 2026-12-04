@@ -85,7 +85,7 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
     },
 
     {
@@ -103,7 +103,7 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
     },
 
     {
@@ -114,7 +114,15 @@ export default defineConfig({
       },
       dependencies: ['setup'],
       testIgnore: [/.*\.setup\.ts/, visualSpec],
-      grepInvert: /@a11y/,
+      grepInvert: /@a11y|@platform/,
+    },
+
+    {
+      name: 'platform-chromium',
+      /* Drush checks: the page stays blank, so a screenshot or trace shows nothing. */
+      use: { ...devices['Desktop Chrome'], screenshot: 'off', trace: 'off' },
+      testIgnore: /.*\.setup\.ts/,
+      grep: /@platform/,
     },
 
     {
