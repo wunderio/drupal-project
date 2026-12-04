@@ -447,6 +447,24 @@ A failed test has a trace in the report: locally every failed test, on CI the fi
 
 You can also open `playwright/report/index.html` directly in your browser without a server. The report itself works, but traces don't open from a `file://` URL.
 
+##### Errors during tests
+
+Every test that imports `test` from `tests/helpers/drupal-test.ts` fails after its own steps if, during the test, its `page` had (pages opened with `browser.newPage()` are not watched):
+
+- a browser console error or an uncaught JavaScript exception;
+- an HTTP 5xx response, or a 4xx response for an asset or XHR request (a 403 or 404 page the test opens itself is fine);
+- a new Drupal log entry of severity error or worse, or a PHP warning, on a path the test requested (query ignored). Needs dblog, which is on in DDEV and Silta.
+
+PHP warnings don't show on pages (`system.logging` hides them), so the log check is what catches them.
+Workers share the log, so an error on a path two tests open at the same time fails both.
+The failure lists every error. If a test expects one, ignore it by pattern in that test's `describe` block:
+
+```ts
+test.use({ ignoreErrors: [/Console error: .*maps\.example\.com/] });
+```
+
+Third-party noise that affects every test goes into `IGNORED` in `tests/helpers/errors.ts`, with a comment saying why.
+
 ##### Accessibility tests
 
 `tests/accessibility.spec.ts` uses [axe-core](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) (`@axe-core/playwright`) to scan pages against WCAG 2.0/2.1 A and AA rules.
@@ -487,7 +505,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 
 ##### Test structure
 
-- `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`
+- `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`, and the error watcher (`tests/helpers/errors.ts`, see [Errors during tests](#errors-during-tests))
 - `tests/example.spec.ts` — Example end-to-end test demonstrating basic page creation
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
 - `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
