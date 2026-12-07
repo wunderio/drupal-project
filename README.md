@@ -416,14 +416,15 @@ ddev npx playwright test
 
 Tests are split into Playwright projects named `<type>-<browser>`, shown in brackets in the test output (for example `[e2e-firefox]`):
 
-- `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y`)
+- `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y` or `@platform`)
 - `a11y-chromium` — accessibility scans (tests tagged `@a11y`), Chromium only
+- `platform-chromium` — platform health and access checks (tests tagged `@platform`), Chromium only
 - `visual-desktop`, `visual-mobile` — visual regression screenshots (see [Visual regression tests](#visual-regression-tests))
 
 Run one project with `--project`, for example `ddev npx playwright test --project=e2e-firefox`, or all projects of one type with a wildcard: `ddev npx playwright test --project="e2e-*"`.
 In GitHub Actions ("Playwright Tests" workflow):
 
-- `e2e-*`, `a11y-*` and `visual-*` run as separate jobs ("e2e", "accessibility", "visual regression"), each with its own status check and report artifact.
+- `e2e-*`, `a11y-*`, `platform-*` and `visual-*` run as separate jobs ("e2e", "accessibility", "platform", "visual regression"), each with its own status check and report artifact.
 - Each job stops after 10 minutes (`timeout-minutes`); raise it if the test suite grows.
 - To keep failing code off `main` (and out of its automatic deploy), a repository admin can make these checks required for `main` in the branch protection settings.
   A required "visual regression" check also blocks intended visual changes, because they can only be accepted on `main` after merge.
@@ -442,7 +443,29 @@ Leave the command running while you browse the report; stop it with `Ctrl+C`. Pl
 - Running `ddev npx playwright show-report playwright/report --host 0.0.0.0` directly also works. The explicit report directory selects the configured output, and `--host 0.0.0.0` lets DDEV's router reach the server. The `http://0.0.0.0:9323` address it prints is only valid inside the container.
 - Port 9323 is exposed through `web_extra_exposed_ports` in `.ddev/config.yaml`. If the page doesn't load after you pull this change, run `ddev restart` so DDEV applies the new port.
 
+A failed test has a trace in the report: locally every failed test, on CI the first retry. Open it from the test's page in the report.
+
 You can also open `playwright/report/index.html` directly in your browser without a server. The report itself works, but traces don't open from a `file://` URL.
+
+##### Errors during tests
+
+Every test that imports `test` from `tests/helpers/drupal-test.ts` fails after its own steps if, during the test, its `page` had (pages opened with `browser.newPage()` are not watched):
+
+- a browser console error or an uncaught JavaScript exception;
+- an HTTP 5xx response, or a 4xx response for an asset or XHR request (a 403 or 404 page the test opens itself is fine);
+- a new Drupal log entry of severity error or worse, or a PHP warning, on a path the test requested (query ignored). Needs dblog, which is on in DDEV and Silta.
+
+PHP warnings don't show on pages (`system.logging` hides them), so the log check is what catches them.
+Workers share the log, so an error on a path two tests open at the same time fails both.
+The failure lists every error. If a test expects one, ignore it by pattern in that test's `describe` block:
+
+```ts
+test.use({ ignoreErrors: [/Console error: .*maps\.example\.com/] });
+```
+
+Third-party noise that affects every test goes into `IGNORED` in `tests/helpers/errors.ts`, with a comment saying why.
+
+`tests/error-watcher.spec.ts` checks the watcher itself (Chromium only): its tests make a console error and a missing asset request, and are marked `test.fail()`. If one passes, the watcher no longer fails tests.
 
 ##### Accessibility tests
 
@@ -458,6 +481,18 @@ ddev npm run test:a11y
 ```
 
 The script runs all `a11y-*` projects. Pass extra Playwright options after `--`, for example `ddev npm run test:a11y -- --grep "login"`.
+
+##### Platform health tests
+
+`tests/platform.spec.ts` checks the site through drush (`tests/helpers/drush.ts`): no pending database updates or post-updates, no pending entity or field definition changes, and active config matching `config/sync`.
+GitHub Actions installs a fresh site and runs `drush deploy` (the installer skips config splits), so there they pass. Locally they fail after `git pull`, `composer update` or `ddev syncdb --no-deploy` until you run `ddev drush deploy`; the failure lists what is pending. Run only these tests with:
+
+```bash
+ddev npm run test:platform
+```
+
+`tests/access.spec.ts` (same `@platform` tag) checks access: anonymous gets 403 on admin pages, `/user/1`, `update.php` and `authorize.php`; `install.php` says the site is already installed; no role except an admin role has an admin-level permission (marked "restrict access", plus `ADMIN_LEVEL`).
+A role that needs one on purpose goes into `ALLOWED` with the reason. Both lists fail the test if a permission in them no longer exists.
 
 ##### Visual regression tests
 
@@ -475,9 +510,12 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 
 ##### Test structure
 
-- `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`
+- `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`, and the error watcher (`tests/helpers/errors.ts`, see [Errors during tests](#errors-during-tests))
 - `tests/example.spec.ts` — Example end-to-end test demonstrating basic page creation
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
+- `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
+- `tests/access.spec.ts` — Anonymous access and role permission audit
+- `tests/error-watcher.spec.ts` — Self-test of the error watcher
 - `tests/visual-regression.spec.ts` — Visual regression screenshots, see `tests/docs/visual-regression.md`
 
 </details>
