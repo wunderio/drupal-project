@@ -465,6 +465,8 @@ test.use({ ignoreErrors: [/Console error: .*maps\.example\.com/] });
 
 Third-party noise that affects every test goes into `IGNORED` in `tests/helpers/errors.ts`, with a comment saying why.
 
+`tests/error-watcher.spec.ts` checks the watcher itself (Chromium only): its tests make a console error and a missing asset request, and are marked `test.fail()`. If one passes, the watcher no longer fails tests.
+
 ##### Accessibility tests
 
 `tests/accessibility.spec.ts` uses [axe-core](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) (`@axe-core/playwright`) to scan pages against WCAG 2.0/2.1 A and AA rules.
@@ -513,6 +515,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
 - `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
 - `tests/access.spec.ts` — Anonymous access and role permission audit
+- `tests/error-watcher.spec.ts` — Self-test of the error watcher
 - `tests/visual-regression.spec.ts` — Visual regression screenshots, see `tests/docs/visual-regression.md`
 
 </details>
