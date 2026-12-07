@@ -418,7 +418,7 @@ Tests are split into Playwright projects named `<type>-<browser>`, shown in brac
 
 - `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y` or `@platform`)
 - `a11y-chromium` — accessibility scans (tests tagged `@a11y`), Chromium only
-- `platform-chromium` — platform health checks through drush (tests tagged `@platform`), Chromium only
+- `platform-chromium` — platform health and access checks (tests tagged `@platform`), Chromium only
 - `visual-desktop`, `visual-mobile` — visual regression screenshots (see [Visual regression tests](#visual-regression-tests))
 
 Run one project with `--project`, for example `ddev npx playwright test --project=e2e-firefox`, or all projects of one type with a wildcard: `ddev npx playwright test --project="e2e-*"`.
@@ -489,6 +489,9 @@ GitHub Actions installs a fresh site and runs `drush deploy` (the installer skip
 ddev npm run test:platform
 ```
 
+`tests/access.spec.ts` (same `@platform` tag) checks access: anonymous gets 403 on admin pages, `/user/1`, `update.php` and `authorize.php`; `install.php` says the site is already installed; no role except an admin role has an admin-level permission (marked "restrict access", plus `ADMIN_LEVEL`).
+A role that needs one on purpose goes into `ALLOWED` with the reason. Both lists fail the test if a permission in them no longer exists.
+
 ##### Visual regression tests
 
 > [!TIP]
@@ -509,6 +512,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 - `tests/example.spec.ts` — Example end-to-end test demonstrating basic page creation
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
 - `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
+- `tests/access.spec.ts` — Anonymous access and role permission audit
 - `tests/visual-regression.spec.ts` — Visual regression screenshots, see `tests/docs/visual-regression.md`
 
 </details>
