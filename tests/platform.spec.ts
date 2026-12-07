@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from './helpers/drupal-test';
 import { drush, drushJson } from './helpers/drush';
 
-// CI installs a fresh site, so these pass there; locally they catch a missing `drush deploy`.
+// CI installs a fresh site and runs deploy, so these pass there; locally they catch a missing `drush deploy`.
 test.describe('Platform health', { tag: '@platform' }, () => {
   test('No pending database updates or post-updates', () => {
     const pending = Object.keys(drushJson('updatedb:status'));

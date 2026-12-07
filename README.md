@@ -483,7 +483,7 @@ The script runs all `a11y-*` projects. Pass extra Playwright options after `--`,
 ##### Platform health tests
 
 `tests/platform.spec.ts` checks the site through drush (`tests/helpers/drush.ts`): no pending database updates or post-updates, no pending entity or field definition changes, and active config matching `config/sync`.
-GitHub Actions installs a fresh site, so there they pass. Locally they fail after `git pull`, `composer update` or `ddev syncdb --no-deploy` until you run `ddev drush deploy`; the failure lists what is pending. Run only these tests with:
+GitHub Actions installs a fresh site and runs `drush deploy` (the installer skips config splits), so there they pass. Locally they fail after `git pull`, `composer update` or `ddev syncdb --no-deploy` until you run `ddev drush deploy`; the failure lists what is pending. Run only these tests with:
 
 ```bash
 ddev npm run test:platform

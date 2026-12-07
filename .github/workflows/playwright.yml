@@ -57,6 +57,10 @@ jobs:
       - name: Install Drupal (from existing config)
         run: ddev drush site:install --existing-config --yes --account-pass=admin
 
+      # The installer skips config splits; deploy imports the `local` split (dblog etc.) like on a dev's DDEV.
+      - name: Deploy (config splits)
+        run: ddev drush deploy --yes
+
       - name: Run Playwright tests
         if: ${{ !matrix.visual }}
         run: ddev exec env CI=true npx playwright test --project="${{ matrix.project }}"
