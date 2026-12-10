@@ -507,18 +507,21 @@ the repository is a template.
    - `PROJECT_NAME`: the repository name in lowercase. It is the Kubernetes namespace and the
      project in the container registry.
    - `REGISTRY_HOST`: the [Harbor](https://goharbor.io/) registry the clusters pull images from.
-   - `AGE_RECIPIENT`: the platform's age public key for the project's secrets.
+   - `AGE_RECIPIENT_DEV`, `AGE_RECIPIENT_PROD`: the age public keys (recipients) of the project's
+     secrets on the cluster that runs staging and pull request previews, and on the production
+     cluster. Only your platform team can create them (see [Secrets](#secrets)).
    - `DEV_DOMAIN`, `PROD_DOMAIN`: the domains of the clusters that run staging and pull request
      previews, and production. The Drush aliases use them (see [Drush and SSH](#drush-and-ssh)).
 
    ```bash
    name=$(basename -s .git "$(git remote get-url origin)" | tr '[:upper:]' '[:lower:]')
    registry=registry.example.com        # container registry host
-   age_recipient=age1...                # the platform's age public key
+   age_dev=age1...                      # the project's key on the cluster that runs staging and previews
+   age_prod=age1...                     # the project's key on the production cluster
    dev_domain=dev.example.com           # domain of the cluster that runs staging and previews
    prod_domain=prod.example.com         # domain of the cluster that runs production
-   git grep -lz -e PROJECT_NAME -e REGISTRY_HOST -e AGE_RECIPIENT -e DEV_DOMAIN -e PROD_DOMAIN -- ':!README.md' \
-     | xargs -0 perl -pi -e "s/PROJECT_NAME/$name/g; s/REGISTRY_HOST/$registry/g; s/AGE_RECIPIENT/$age_recipient/g; s/DEV_DOMAIN/$dev_domain/g; s/PROD_DOMAIN/$prod_domain/g"
+   git grep -lz -e PROJECT_NAME -e REGISTRY_HOST -e AGE_RECIPIENT_DEV -e AGE_RECIPIENT_PROD -e DEV_DOMAIN -e PROD_DOMAIN -- ':!README.md' \
+     | xargs -0 perl -pi -e "s/PROJECT_NAME/$name/g; s/REGISTRY_HOST/$registry/g; s/AGE_RECIPIENT_DEV/$age_dev/g; s/AGE_RECIPIENT_PROD/$age_prod/g; s/DEV_DOMAIN/$dev_domain/g; s/PROD_DOMAIN/$prod_domain/g"
    ```
 
 3. Give the database its own passwords. ArgoCD can't keep the MariaDB chart's generated ones, so
@@ -557,12 +560,17 @@ comment with its URL.
 ### Secrets
 
 Put Kubernetes Secrets in `k8s/<overlay>/secrets/<name>.sops.yaml`, encrypt them, and set
-`secrets.enabled: true` in that overlay's `apps.yaml`. `.sops.yaml` encrypts them to the
-platform's age key, which only ArgoCD can decrypt:
+`secrets.enabled: true` in that overlay's `apps.yaml`. The project has its own age key on each
+cluster, and `.sops.yaml` encrypts each overlay to the key of the cluster it deploys to:
+`k8s/production/` to the production key, `k8s/staging/`, `k8s/develop/` and `k8s/feature/` to the
+development one. Only your platform team can add a key to the ArgoCD platform, so ask them for
+both recipients when you set up the project:
 
 ```bash
 sops --encrypt --in-place k8s/staging/secrets/app.sops.yaml
 ```
 
 A file may hold only `apiVersion: v1`, `kind: Secret` objects in the project's namespace;
-anything else fails the deployment. Never commit a decrypted file.
+anything else fails the deployment. Never commit a decrypted file. A file encrypted for one
+cluster does not decrypt on the other: one copied between `k8s/production/` and another overlay
+needs `sops updatekeys <file>`, with a key that decrypts it.

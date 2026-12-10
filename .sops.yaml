@@ -1,13 +1,18 @@
 ---
 # SOPS rules for ArgoCD secrets. Secrets live in k8s/<overlay>/secrets/*.sops.yaml and are
-# encrypted to the ArgoCD platform's age public key (README.md), so only ArgoCD can decrypt them.
+# encrypted to the project's age key on the cluster the overlay deploys to (README.md, Secrets):
+# production to the production cluster's key, the other overlays to the development cluster's.
 # Encrypt with: sops --encrypt --in-place k8s/staging/secrets/<name>.sops.yaml
 # Rules for what such a file may contain: README.md, "ArgoCD deployment".
 creation_rules:
-  - path_regex: k8s/(staging|develop|production|feature)/secrets/.*\.sops\.ya?ml$
+  - path_regex: k8s/production/secrets/.*\.sops\.ya?ml$
     encrypted_regex: "^(data|stringData)$"
     mac_only_encrypted: true
-    age: "AGE_RECIPIENT"
+    age: "AGE_RECIPIENT_PROD"
+  - path_regex: k8s/(staging|develop|feature)/secrets/.*\.sops\.ya?ml$
+    encrypted_regex: "^(data|stringData)$"
+    mac_only_encrypted: true
+    age: "AGE_RECIPIENT_DEV"
 stores:
   yaml:
     indent: 2
