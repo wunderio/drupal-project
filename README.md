@@ -418,7 +418,7 @@ Tests are split into Playwright projects named `<type>-<browser>`, shown in brac
 
 - `e2e-chromium`, `e2e-firefox`, `e2e-webkit` — functional end-to-end tests in each browser (everything not tagged `@a11y` or `@platform`)
 - `a11y-chromium` — accessibility scans (tests tagged `@a11y`), Chromium only
-- `platform-chromium` — platform health and access checks (tests tagged `@platform`), Chromium only
+- `platform-chromium` — platform health, access and cache checks (tests tagged `@platform`), Chromium only
 - `visual-desktop`, `visual-mobile` — visual regression screenshots (see [Visual regression tests](#visual-regression-tests))
 
 Run one project with `--project`, for example `ddev npx playwright test --project=e2e-firefox`, or all projects of one type with a wildcard: `ddev npx playwright test --project="e2e-*"`.
@@ -495,6 +495,9 @@ ddev npm run test:platform
 A role that needs one on purpose goes into `ALLOWED` with the reason. Both lists fail the test if a permission in them no longer exists.
 It also renders a script, an `onerror` attribute and a `javascript:` link through every text format a non-admin role may use: none may survive.
 
+`tests/cache.spec.ts` (same tag) checks that anonymous pages can be cached by Varnish: `Cache-Control` is `public` with a `max-age` above 0, no `Set-Cookie`, and a `Cache-Tags` header for Purge; the front page has the `node_list` tag, so new content clears it.
+DDEV turns Drupal's page caches off, so cache hits and real purging are not tested.
+
 ##### Visual regression tests
 
 > [!TIP]
@@ -516,6 +519,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
 - `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
 - `tests/access.spec.ts` — Anonymous access and role permission audit
+- `tests/cache.spec.ts` — Anonymous cache headers for Varnish and Purge
 - `tests/error-watcher.spec.ts` — Self-test of the error watcher
 - `tests/visual-regression.spec.ts` — Visual regression screenshots, see `tests/docs/visual-regression.md`
 
