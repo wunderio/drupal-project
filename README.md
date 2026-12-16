@@ -516,6 +516,7 @@ Full-page screenshots of the pages in `PAGES` (`tests/visual-regression.spec.ts`
 
 - `tests/helpers/drupal-test.ts` — Custom Playwright test base providing a `drupal` helper (via `@drupal/playwright`) for actions like `drupal.loginAsAdmin()`, and the error watcher (`tests/helpers/errors.ts`, see [Errors during tests](#errors-during-tests))
 - `tests/example.spec.ts` — Example end-to-end test demonstrating basic page creation
+- `tests/article.spec.ts` — Article round trip through the UI: anonymous visitors see every value and the image style, an unchanged save keeps them, unpublish and delete hide the article
 - `tests/accessibility.spec.ts` — Automated axe accessibility scans
 - `tests/platform.spec.ts` — Platform health checks through drush (`tests/helpers/drush.ts`)
 - `tests/access.spec.ts` — Anonymous access and role permission audit
