@@ -493,6 +493,7 @@ ddev npm run test:platform
 
 `tests/access.spec.ts` (same `@platform` tag) checks access: anonymous gets 403 on admin pages, `/user/1`, `update.php` and `authorize.php`; `install.php` says the site is already installed; no role except an admin role has an admin-level permission (marked "restrict access", plus `ADMIN_LEVEL`).
 A role that needs one on purpose goes into `ALLOWED` with the reason. Both lists fail the test if a permission in them no longer exists.
+It also renders a script, an `onerror` attribute and a `javascript:` link through every text format a non-admin role may use: none may survive.
 
 ##### Visual regression tests
 

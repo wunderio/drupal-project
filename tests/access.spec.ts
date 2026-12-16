@@ -50,4 +50,25 @@ test.describe('Access', { tag: '@platform' }, () => {
     );
     expect(granted, 'Non-admin role with admin-level permissions: remove them, or add to ALLOWED with the reason').toEqual({});
   });
+
+  test('Text formats of non-admin roles remove scripts', () => {
+    const php = String.raw`
+      $admins = array_filter(\Drupal\user\Entity\Role::loadMultiple(), fn ($role) => $role->isAdmin());
+      $payload = '<script>alert(1)</script><img src="/core/misc/druplicon.png" onerror="alert(1)"><a href="javascript:alert(1)">x</a>';
+      $unsafe = [];
+      foreach (\Drupal\filter\Entity\FilterFormat::loadMultiple() as $id => $format) {
+        $build = ['#type' => 'processed_text', '#text' => $payload, '#format' => $id];
+        $html = (string) \Drupal::service('renderer')->renderInIsolation($build);
+        $found = new \DOMXPath(\Drupal\Component\Utility\Html::load($html))
+          ->query('//script | //@*[starts-with(name(), "on")] | //@href[starts-with(., "javascript:")]');
+        $roles = array_keys(array_diff_key($format->getRoles(), $admins));
+        if ($format->status() && $roles && $found->length) {
+          $unsafe[$id] = ['roles' => $roles, 'html' => $html];
+        }
+      }
+      echo json_encode((object) $unsafe);
+    `;
+
+    expect(JSON.parse(drush('php:eval', php)), 'Non-admin role can use a text format that keeps scripts: filter HTML in it, or remove the role').toEqual({});
+  });
 });
