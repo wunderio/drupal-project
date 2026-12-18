@@ -3,11 +3,10 @@ import { faker } from '@faker-js/faker';
 import { test } from './helpers/drupal-test';
 
 test.describe('Basic page', { tag: '@crud' }, () => {
-  test('Can create a basic page', async ({ drupal, page }) => {
+  test('Can create a basic page', async ({ page }) => {
     const title = faker.lorem.sentence({ min: 3, max: 4 });
     const alias = `/${faker.lorem.slug()}`;
 
-    await drupal.loginAsAdmin();
     await page.goto('/node/add/page');
 
     // Fill in the title
@@ -33,11 +32,10 @@ test.describe('Basic page', { tag: '@crud' }, () => {
 });
 
 test.describe('Article', { tag: '@crud' }, () => {
-  test('Can create an article', async ({ drupal, page }) => {
+  test('Can create an article', async ({ page }) => {
     const title = faker.lorem.sentence({ min: 3, max: 4 });
     const alias = `/${faker.lorem.slug()}`;
 
-    await drupal.loginAsAdmin();
     await page.goto('/node/add/article');
 
     // Fill in the title
