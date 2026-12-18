@@ -14,6 +14,10 @@ apps:
     version: ">=1.43.0"
     valuesFile: values/drupal.yaml
 
-# Set to true once k8s/feature/secrets/ holds SOPS-encrypted Secrets (README.md).
+# No externalSecrets here: previews run in staging's namespace and read the Secrets
+# k8s/staging/apps.yaml lists (README.md, Secrets).
+
+# Only where the platform has no secret store: set to true once k8s/feature/secrets/ holds
+# SOPS-encrypted Secrets (README.md, Secrets in git).
 secrets:
   enabled: false

@@ -14,6 +14,12 @@ apps:
     version: ">=1.43.0"
     valuesFile: values/drupal.yaml
 
-# Set to true once k8s/staging/secrets/ holds SOPS-encrypted Secrets (README.md).
+# Secrets from the platform's secret store (README.md, Secrets): each name is a key in the
+# project's store on this overlay's cluster and becomes a Secret of that name in the namespace.
+# Pull request previews read these too.
+externalSecrets: []
+
+# Only where the platform has no secret store: set to true once k8s/staging/secrets/ holds
+# SOPS-encrypted Secrets (README.md, Secrets in git).
 secrets:
   enabled: false

@@ -507,9 +507,11 @@ the repository is a template.
    - `PROJECT_NAME`: the repository name in lowercase. It is the Kubernetes namespace and the
      project in the container registry.
    - `REGISTRY_HOST`: the [Harbor](https://goharbor.io/) registry the clusters pull images from.
-   - `AGE_RECIPIENT_DEV`, `AGE_RECIPIENT_PROD`: the age public keys (recipients) of the project's
-     secrets on the cluster that runs staging and pull request previews, and on the production
-     cluster. Only your platform team can create them (see [Secrets](#secrets)).
+   - `AGE_RECIPIENT_DEV`, `AGE_RECIPIENT_PROD`: needed only for Secrets kept in git, where the
+     platform has no secret store (see [Secrets](#secrets)). The age public keys (recipients)
+     of the project on the cluster that runs staging and pull request previews, and on the
+     production cluster. Without them, leave the placeholders in `.sops.yaml` and drop the two
+     variables from the command below.
    - `DEV_DOMAIN`, `PROD_DOMAIN`: the domains of the clusters that run staging and pull request
      previews, and production. The Drush aliases use them (see [Drush and SSH](#drush-and-ssh)).
 
@@ -559,12 +561,44 @@ comment with its URL.
 
 ### Secrets
 
-Put Kubernetes Secrets in `k8s/<overlay>/secrets/<name>.sops.yaml`, encrypt them, and set
-`secrets.enabled: true` in that overlay's `apps.yaml`. The project has its own age key on each
-cluster, and `.sops.yaml` encrypts each overlay to the key of the cluster it deploys to:
-`k8s/production/` to the production key, `k8s/staging/`, `k8s/develop/` and `k8s/feature/` to the
-development one. Only your platform team can add a key to the ArgoCD platform, so ask them for
-both recipients when you set up the project:
+Secrets live in the platform's secret store ([OpenBao](https://openbao.org/)), not in git. The
+project has its own store on each cluster, and only the project's team can open it. Your platform
+team has the address; sign in with your organisation account.
+
+1. In the store of the cluster the overlay deploys to, create a key, for example `app`, with one
+   property per value. `k8s/production/` reads the production cluster's store; `k8s/staging/`,
+   `k8s/develop/` and pull request previews read the development cluster's.
+2. List the key's name in that overlay's `apps.yaml`:
+
+   ```yaml
+   externalSecrets:
+     - app
+   ```
+
+3. The platform makes a Kubernetes Secret `app` in the project's namespace, with the key's
+   properties as its keys. Read it from the values file, where the chart takes a Secret's name
+   (`secretKeyRef`, `existingSecret`).
+
+Good to know:
+
+- Create the key before you list it. A pod that needs a Secret which does not exist yet waits
+  until it does.
+- A change in the store reaches the Secret within minutes, but a running pod keeps the value it
+  started with: restart the workload after a change.
+- A name is lowercase letters, digits and hyphens. Some charts read a Secret by a fixed name (a
+  data service's password, for example); give the key that name.
+- Pull request previews run in staging's namespace and read the Secrets `k8s/staging/apps.yaml`
+  lists. `k8s/feature/apps.yaml` lists none of its own.
+
+#### Secrets in git (SOPS)
+
+Use this only where the platform has no secret store for the cluster. Put Kubernetes Secrets in
+`k8s/<overlay>/secrets/<name>.sops.yaml`, encrypt them, and set `secrets.enabled: true` in that
+overlay's `apps.yaml`. The project has its own age key on each cluster, and `.sops.yaml` encrypts
+each overlay to the key of the cluster it deploys to: `k8s/production/` to the production key,
+`k8s/staging/`, `k8s/develop/` and `k8s/feature/` to the development one. Only your platform team
+can add a key to the ArgoCD platform, so ask them for both recipients first and put them in
+`.sops.yaml`:
 
 ```bash
 sops --encrypt --in-place k8s/staging/secrets/app.sops.yaml
