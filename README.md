@@ -465,7 +465,7 @@ test.use({ ignoreErrors: [/Console error: .*maps\.example\.com/] });
 
 Third-party noise that affects every test goes into `IGNORED` in `tests/helpers/errors.ts`, with a comment saying why.
 
-`tests/error-watcher.spec.ts` checks the watcher itself (Chromium only): its tests make a console error and a missing asset request, and are marked `test.fail()`. If one passes, the watcher no longer fails tests.
+`tests/error-watcher.spec.ts` checks the watcher itself (Chromium only): one test compares the errors it reports for a console error and a missing asset. The other makes a console error and is marked `test.fail()`: if it passes, the watcher no longer fails tests.
 
 ##### Accessibility tests
 
