@@ -40,6 +40,8 @@ jobs:
             project: e2e-*
           - name: accessibility
             project: a11y-*
+          - name: platform
+            project: platform-*
           - name: visual regression
             id: visual
             project: visual-*
@@ -54,6 +56,10 @@ jobs:
 
       - name: Install Drupal (from existing config)
         run: ddev drush site:install --existing-config --yes --account-pass=admin
+
+      # The installer skips config splits; deploy imports the `local` split (dblog etc.) like on a dev's DDEV.
+      - name: Deploy (config splits)
+        run: ddev drush deploy --yes
 
       - name: Run Playwright tests
         if: ${{ !matrix.visual }}

@@ -1,8 +1,9 @@
 import { Drupal, DrupalSite } from '@drupal/playwright';
-import { test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+import { watchErrors } from './errors';
 
 export const test = base.extend<
-  { drupal: Drupal },
+  { drupal: Drupal; ignoreErrors: RegExp[]; errorWatcher: void },
   { drupalSite: DrupalSite }
 >({
   drupalSite: [
@@ -25,6 +26,16 @@ export const test = base.extend<
       const drupal = new Drupal({ page, drupalSite });
       await drupal.setTestCookie();
       await use(drupal);
+    },
+    { auto: true },
+  ],
+  /* Errors a test expects, e.g. test.use({ ignoreErrors: [/HTTP 403 \(fetch\)/] }). See README. */
+  ignoreErrors: [[], { option: true }],
+  errorWatcher: [
+    async ({ page, ignoreErrors }, use) => {
+      const errors = watchErrors(page);
+      await use();
+      expect(errors(ignoreErrors), 'Errors during the test').toEqual([]);
     },
     { auto: true },
   ],

@@ -1,0 +1,3 @@
+# Same as Silta (silta/silta.yml) and Drupal's recommendation; avoids deadlocks on parallel saves.
+[mysqld]
+transaction-isolation = READ-COMMITTED
